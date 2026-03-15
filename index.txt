@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arabic Alphabet Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a28;
+    --gold: #f5c842;
+    --gold2: #e8a020;
+    --teal: #2dd4bf;
+    --red: #ef4444;
+    --green: #22c55e;
+    --text: #f0ead6;
+    --muted: #7a7590;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Tajawal', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Geometric background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(245,200,66,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(45,212,191,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 860px;
+    padding: 24px 16px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .title-arabic {
+    font-family: 'Amiri', serif;
+    font-size: clamp(2.4rem, 8vw, 4rem);
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    text-shadow: 0 0 40px rgba(245,200,66,0.3);
+  }
+
+  .title-en {
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 4px;
+    direction: ltr;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    direction: ltr;
+  }
+
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid rgba(245,200,66,0.15);
+    border-radius: 50px;
+    padding: 8px 20px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stat-pill .label { color: var(--muted); }
+  .stat-pill .value { color: var(--gold); font-weight: 700; font-size: 1rem; }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--card);
+    border-radius: 50px;
+    height: 6px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold2), var(--gold));
+    border-radius: 50px;
+    transition: width 0.5s ease;
+  }
+
+  /* Mode selector */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 28px;
+    direction: ltr;
+  }
+
+  .mode-btn {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--muted);
+    padding: 8px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+  }
+
+  .mode-btn.active {
+    background: var(--gold);
+    color: #0a0a0f;
+    border-color: var(--gold);
+  }
+
+  .mode-btn:hover:not(.active) {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Main card */
+  .game-card {
+    background: var(--card);
+    border: 1px solid rgba(245,200,66,0.12);
+    border-radius: 20px;
+    padding: 40px 28px 32px;
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .game-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .question-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    direction: ltr;
+  }
+
+  /* Big letter display */
+  .big-letter {
+    font-family: 'Amiri', serif;
+    font-size: clamp(6rem, 20vw, 10rem);
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 12px;
+    transition: transform 0.3s ease;
+    display: inline-block;
+  }
+
+  .big-letter.pulse {
+    animation: pulse 0.4s ease;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .letter-name-arabic {
+    font-family: 'Amiri', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .letter-transliteration {
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    direction: ltr;
+    margin-bottom: 8px;
+  }
+
+  /* Forms display */
+  .forms-row {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 12px 0 4px;
+    flex-wrap: wrap;
+  }
+
+  .form-item {
+    text-align: center;
+  }
+
+  .form-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    direction: ltr;
+    margin-bottom: 2px;
+  }
+
+  .form-char {
+    font-family: 'Amiri', serif;
+    font-size: 2rem;
+    color: var(--teal);
+  }
+
+  /* Answer options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 12px;
+    cursor: pointer;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    transition: all 0.2s;
+    direction: ltr;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: translateY(-2px);
+  }
+
+  .option-btn.correct {
+    background: rgba(34,197,94,0.15);
+    border-color: var(--green);
+    color: var(--green);
+    animation: correctFlash 0.5s ease;
+  }
+
+  .option-btn.wrong {
+    background: rgba(239,68,68,0.15);
+    border-color: var(--red);
+    color: var(--red);
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes correctFlash {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* Typing mode input */
+  .type-input-wrap {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    direction: ltr;
+  }
+
+  .type-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.1rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .type-input:focus { border-color: var(--gold); }
+
+  .submit-btn {
+    background: var(--gold);
+    border: none;
+    border-radius: 12px;
+    padding: 14px 24px;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #0a0a0f;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .submit-btn:hover { background: var(--gold2); transform: translateY(-2px); }
+
+  /* Feedback banner */
+  .feedback {
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+    animation: slideIn 0.3s ease;
+    direction: ltr;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback.correct { background: rgba(34,197,94,0.12); border: 1px solid var(--green); color: var(--green); }
+  .feedback.wrong { background: rgba(239,68,68,0.12); border: 1px solid var(--red); color: var(--red); }
+
+  /* Next button */
+  .next-btn {
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    border: none;
+    border-radius: 14px;
+    padding: 16px 48px;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: #0a0a0f;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: block;
+    margin: 0 auto;
+    letter-spacing: 0.05em;
+  }
+
+  .next-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245,200,66,0.3); }
+
+  /* Results screen */
+  .results-screen {
+    text-align: center;
+    padding: 40px 20px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .results-screen .big-score {
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+    margin: 16px 0 4px;
+  }
+
+  .results-screen .score-label {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 28px;
+    direction: ltr;
+  }
+
+  .stars {
+    font-size: 2.5rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 28px;
+  }
+
+  .restart-btn {
+    background: var(--gold);
+    border: none;
+    border-radius: 14px;
+    padding: 16px 48px;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: #0a0a0f;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245,200,66,0.3); }
+
+  /* Alphabet reference */
+  .ref-section {
+    margin-top: 28px;
+  }
+
+  .ref-title {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 14px;
+    direction: ltr;
+  }
+
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 8px;
+  }
+
+  .ref-tile {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: default;
+    transition: border-color 0.2s;
+  }
+
+  .ref-tile:hover { border-color: rgba(245,200,66,0.3); }
+
+  .ref-tile.learned { border-color: rgba(34,197,94,0.3); background: rgba(34,197,94,0.04); }
+
+  .ref-char { font-family: 'Amiri', serif; font-size: 1.6rem; color: var(--text); }
+  .ref-name { font-size: 0.55rem; color: var(--muted); letter-spacing: 0.05em; margin-top: 1px; direction: ltr; }
+
+  /* Streak badge */
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(245,200,66,0.1);
+    border: 1px solid rgba(245,200,66,0.25);
+    border-radius: 50px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    color: var(--gold);
+    font-weight: 700;
+    direction: ltr;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-arabic">الحروف العربية</div>
+    <div class="title-en">Arabic Alphabet Learning Game</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat-pill">
+      <span class="label">Score</span>
+      <span class="value" id="score">0</span>
+    </div>
+    <div class="stat-pill">
+      <span class="label">Lives</span>
+      <span class="value" id="lives">❤️❤️❤️</span>
+    </div>
+    <div class="stat-pill">
+      <span class="label">Round</span>
+      <span class="value" id="round">1 / 28</span>
+    </div>
+    <div id="streak-wrap" class="streak-badge hidden">🔥 <span id="streak-val">0</span> streak</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress" style="width:0%"></div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" onclick="setMode('mcq')">Multiple Choice</button>
+    <button class="mode-btn" onclick="setMode('type')">Type Answer</button>
+    <button class="mode-btn" onclick="setMode('letter')">Identify Letter</button>
+  </div>
+
+  <!-- Game area -->
+  <div id="game-area">
+    <div class="game-card">
+      <div class="question-label" id="q-label">What is the name of this letter?</div>
+      <div class="big-letter" id="big-letter">ا</div>
+      <div class="letter-name-arabic hidden" id="letter-name-ar"></div>
+      <div class="letter-transliteration" id="letter-translit"></div>
+      <div class="forms-row" id="forms-row"></div>
+    </div>
+
+    <div id="feedback-area"></div>
+
+    <!-- MCQ Options -->
+    <div id="mcq-area">
+      <div class="options-grid" id="options-grid"></div>
+    </div>
+
+    <!-- Type Answer -->
+    <div id="type-area" class="hidden">
+      <div class="type-input-wrap">
+        <input type="text" id="type-input" class="type-input" placeholder="Type the letter name (e.g. alif)..." autocomplete="off" />
+        <button class="submit-btn" onclick="checkType()">Check</button>
+      </div>
+    </div>
+
+    <!-- Identify Letter -->
+    <div id="letter-area" class="hidden">
+      <div class="options-grid" id="letter-grid"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="next-btn hidden" id="next-btn" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-screen" class="hidden results-screen">
+    <div style="font-size:1.1rem;color:var(--muted);">Round Complete!</div>
+    <div class="big-score" id="final-score">0</div>
+    <div class="score-label" id="score-label">points</div>
+    <div class="stars" id="stars-display">⭐⭐⭐</div>
+    <button class="restart-btn" onclick="restartGame()">Play Again 🎮</button>
+  </div>
+
+  <!-- Reference grid -->
+  <div class="ref-section">
+    <div class="ref-title">Alphabet Reference</div>
+    <div class="ref-grid" id="ref-grid"></div>
+  </div>
+</div>
+
+<script>
+const ALPHABET = [
+  { letter:'ا', name:'Alif',    nameAr:'أَلِف',  translit:'a / ā',   iso:'ʾ', forms:{iso:'ا',med:'ـا',fin:'ـا'} },
+  { letter:'ب', name:'Ba',      nameAr:'بَاء',   translit:'b',       iso:'b', forms:{iso:'ب',med:'ـبـ',fin:'ـب'} },
+  { letter:'ت', name:'Ta',      nameAr:'تَاء',   translit:'t',       iso:'t', forms:{iso:'ت',med:'ـتـ',fin:'ـت'} },
+  { letter:'ث', name:'Tha',     nameAr:'ثَاء',   translit:'th',      iso:'ṯ', forms:{iso:'ث',med:'ـثـ',fin:'ـث'} },
+  { letter:'ج', name:'Jim',     nameAr:'جِيم',   translit:'j',       iso:'j', forms:{iso:'ج',med:'ـجـ',fin:'ـج'} },
+  { letter:'ح', name:'Ha',      nameAr:'حَاء',   translit:'ḥ',       iso:'ḥ', forms:{iso:'ح',med:'ـحـ',fin:'ـح'} },
+  { letter:'خ', name:'Kha',     nameAr:'خَاء',   translit:'kh',      iso:'ḫ', forms:{iso:'خ',med:'ـخـ',fin:'ـخ'} },
+  { letter:'د', name:'Dal',     nameAr:'دَال',   translit:'d',       iso:'d', forms:{iso:'د',med:'ـد',fin:'ـد'} },
+  { letter:'ذ', name:'Dhal',    nameAr:'ذَال',   translit:'dh',      iso:'ḏ', forms:{iso:'ذ',med:'ـذ',fin:'ـذ'} },
+  { letter:'ر', name:'Ra',      nameAr:'رَاء',   translit:'r',       iso:'r', forms:{iso:'ر',med:'ـر',fin:'ـر'} },
+  { letter:'ز', name:'Zay',     nameAr:'زَاي',   translit:'z',       iso:'z', forms:{iso:'ز',med:'ـز',fin:'ـز'} },
+  { letter:'س', name:'Sin',     nameAr:'سِين',   translit:'s',       iso:'s', forms:{iso:'س',med:'ـسـ',fin:'ـس'} },
+  { letter:'ش', name:'Shin',    nameAr:'شِين',   translit:'sh',      iso:'š', forms:{iso:'ش',med:'ـشـ',fin:'ـش'} },
+  { letter:'ص', name:'Sad',     nameAr:'صَاد',   translit:'ṣ',       iso:'ṣ', forms:{iso:'ص',med:'ـصـ',fin:'ـص'} },
+  { letter:'ض', name:'Dad',     nameAr:'ضَاد',   translit:'ḍ',       iso:'ḍ', forms:{iso:'ض',med:'ـضـ',fin:'ـض'} },
+  { letter:'ط', name:'Ta',      nameAr:'طَاء',   translit:'ṭ',       iso:'ṭ', forms:{iso:'ط',med:'ـطـ',fin:'ـط'} },
+  { letter:'ظ', name:'Dha',     nameAr:'ظَاء',   translit:'ẓ',       iso:'ẓ', forms:{iso:'ظ',med:'ـظـ',fin:'ـظ'} },
+  { letter:'ع', name:'Ayn',     nameAr:'عَيْن',  translit:'ʿ',       iso:'ʿ', forms:{iso:'ع',med:'ـعـ',fin:'ـع'} },
+  { letter:'غ', name:'Ghain',   nameAr:'غَيْن',  translit:'gh',      iso:'ġ', forms:{iso:'غ',med:'ـغـ',fin:'ـغ'} },
+  { letter:'ف', name:'Fa',      nameAr:'فَاء',   translit:'f',       iso:'f', forms:{iso:'ف',med:'ـفـ',fin:'ـف'} },
+  { letter:'ق', name:'Qaf',     nameAr:'قَاف',   translit:'q',       iso:'q', forms:{iso:'ق',med:'ـقـ',fin:'ـق'} },
+  { letter:'ك', name:'Kaf',     nameAr:'كَاف',   translit:'k',       iso:'k', forms:{iso:'ك',med:'ـكـ',fin:'ـك'} },
+  { letter:'ل', name:'Lam',     nameAr:'لَام',   translit:'l',       iso:'l', forms:{iso:'ل',med:'ـلـ',fin:'ـل'} },
+  { letter:'م', name:'Mim',     nameAr:'مِيم',   translit:'m',       iso:'m', forms:{iso:'م',med:'ـمـ',fin:'ـم'} },
+  { letter:'ن', name:'Nun',     nameAr:'نُون',   translit:'n',       iso:'n', forms:{iso:'ن',med:'ـنـ',fin:'ـن'} },
+  { letter:'ه', name:'Ha',      nameAr:'هَاء',   translit:'h',       iso:'h', forms:{iso:'ه',med:'ـهـ',fin:'ـه'} },
+  { letter:'و', name:'Waw',     nameAr:'وَاو',   translit:'w / ū',   iso:'w', forms:{iso:'و',med:'ـو',fin:'ـو'} },
+  { letter:'ي', name:'Ya',      nameAr:'يَاء',   translit:'y / ī',   iso:'y', forms:{iso:'ي',med:'ـيـ',fin:'ـي'} },
+];
+
+let mode = 'mcq';
+let queue = [];
+let current = 0;
+let score = 0;
+let lives = 3;
+let streak = 0;
+let answered = false;
+let learnedSet = new Set();
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['mcq','type','letter'][i] === m);
+  });
+  restartGame();
+}
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function restartGame() {
+  queue = shuffle(ALPHABET);
+  current = 0;
+  score = 0;
+  lives = 3;
+  streak = 0;
+  answered = false;
+  document.getElementById('results-screen').classList.add('hidden');
+  document.getElementById('game-area').classList.remove('hidden');
+  updateStats();
+  renderQuestion();
+  buildRefGrid();
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3-lives);
+  document.getElementById('round').textContent = `${current+1} / ${queue.length}`;
+  document.getElementById('progress').style.width = `${(current/queue.length)*100}%`;
+  const sw = document.getElementById('streak-wrap');
+  if(streak >= 2) {
+    sw.classList.remove('hidden');
+    document.getElementById('streak-val').textContent = streak;
+  } else {
+    sw.classList.add('hidden');
+  }
+}
+
+function renderQuestion() {
+  answered = false;
+  document.getElementById('feedback-area').innerHTML = '';
+  document.getElementById('next-btn').classList.add('hidden');
+
+  const item = queue[current];
+  const bigLetter = document.getElementById('big-letter');
+  
+  // Toggle areas
+  document.getElementById('mcq-area').classList.add('hidden');
+  document.getElementById('type-area').classList.add('hidden');
+  document.getElementById('letter-area').classList.add('hidden');
+  document.getElementById('forms-row').innerHTML = '';
+  document.getElementById('letter-name-ar').classList.add('hidden');
+
+  if(mode === 'mcq') {
+    // Show letter, choose name
+    document.getElementById('q-label').textContent = 'What is the name of this letter?';
+    bigLetter.innerHTML = item.letter;
+    bigLetter.classList.remove('hidden');
+    document.getElementById('letter-translit').textContent = '';
+    document.getElementById('mcq-area').classList.remove('hidden');
+
+    // 4 options
+    const wrong = shuffle(ALPHABET.filter(a => a.name !== item.name)).slice(0,3).map(a => a.name);
+    const opts = shuffle([item.name, ...wrong]);
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => checkMCQ(opt, item.name, btn);
+      grid.appendChild(btn);
+    });
+
+  } else if(mode === 'type') {
+    document.getElementById('q-label').textContent = 'Type the name of this letter:';
+    bigLetter.innerHTML = item.letter;
+    bigLetter.classList.remove('hidden');
+    document.getElementById('letter-translit').textContent = '';
+    document.getElementById('type-area').classList.remove('hidden');
+    const inp = document.getElementById('type-input');
+    inp.value = '';
+    inp.focus();
+    inp.onkeydown = (e) => { if(e.key==='Enter') checkType(); };
+
+  } else if(mode === 'letter') {
+    // Show name, choose letter
+    document.getElementById('q-label').textContent = 'Which letter is this?';
+    bigLetter.classList.add('hidden');
+    document.getElementById('letter-translit').textContent = '';
+
+    const nameEl = document.getElementById('letter-name-ar');
+    nameEl.textContent = item.nameAr;
+    nameEl.classList.remove('hidden');
+    
+    // Show translit hint
+    document.getElementById('letter-translit').textContent = `"${item.name}" · ${item.translit}`;
+
+    document.getElementById('letter-area').classList.remove('hidden');
+    const wrong = shuffle(ALPHABET.filter(a => a.letter !== item.letter)).slice(0,3).map(a => a.letter);
+    const opts = shuffle([item.letter, ...wrong]);
+    const grid = document.getElementById('letter-grid');
+    grid.innerHTML = '';
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.style.fontFamily = 'Amiri, serif';
+      btn.style.fontSize = '2.2rem';
+      btn.style.direction = 'rtl';
+      btn.textContent = opt;
+      btn.onclick = () => checkMCQ(opt, item.letter, btn);
+      grid.appendChild(btn);
+    });
+  }
+
+  // Animate letter
+  bigLetter.classList.remove('pulse');
+  setTimeout(() => bigLetter.classList.add('pulse'), 10);
+
+  updateStats();
+}
+
+function checkMCQ(chosen, correct, btn) {
+  if(answered) return;
+  answered = true;
+
+  const allBtns = btn.parentElement.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  if(chosen === correct) {
+    btn.classList.add('correct');
+    handleCorrect();
+  } else {
+    btn.classList.add('wrong');
+    // show correct
+    allBtns.forEach(b => { if(b.textContent === correct) b.classList.add('correct'); });
+    handleWrong(correct);
+  }
+}
+
+function checkType() {
+  if(answered) return;
+  const item = queue[current];
+  const val = document.getElementById('type-input').value.trim().toLowerCase();
+  answered = true;
+  document.getElementById('type-input').disabled = true;
+  if(val === item.name.toLowerCase()) {
+    handleCorrect();
+  } else {
+    handleWrong(item.name);
+  }
+}
+
+function handleCorrect() {
+  streak++;
+  const bonus = streak >= 3 ? Math.floor(streak/3)*5 : 0;
+  const pts = 10 + bonus;
+  score += pts;
+  learnedSet.add(queue[current].letter);
+  showFeedback(true, streak >= 3 ? `+${pts} 🔥 Streak Bonus!` : `+${pts} Correct!`);
+  showNextOrReveal();
+}
+
+function handleWrong(correct) {
+  streak = 0;
+  lives--;
+  showFeedback(false, `Wrong! Correct: ${correct}`);
+  if(lives <= 0) {
+    setTimeout(() => endGame(), 1200);
+    return;
+  }
+  showNextOrReveal();
+}
+
+function showFeedback(isCorrect, msg) {
+  const area = document.getElementById('feedback-area');
+  area.innerHTML = `<div class="feedback ${isCorrect?'correct':'wrong'}">${msg}</div>`;
+  updateStats();
+}
+
+function showNextOrReveal() {
+  // Show forms for current letter
+  const item = queue[current];
+  const fr = document.getElementById('forms-row');
+  fr.innerHTML = `
+    <div class="form-item"><div class="form-label">Isolated</div><div class="form-char">${item.forms.iso}</div></div>
+    <div class="form-item"><div class="form-label">Medial</div><div class="form-char">${item.forms.med}</div></div>
+    <div class="form-item"><div class="form-label">Final</div><div class="form-char">${item.forms.fin}</div></div>
+  `;
+  // show Arabic name and translit
+  if(mode !== 'letter') {
+    document.getElementById('letter-name-ar').textContent = item.nameAr;
+    document.getElementById('letter-name-ar').classList.remove('hidden');
+    document.getElementById('letter-translit').textContent = item.translit;
+  }
+  
+  document.getElementById('next-btn').classList.remove('hidden');
+  buildRefGrid();
+}
+
+function nextQuestion() {
+  current++;
+  if(current >= queue.length) {
+    endGame();
+  } else {
+    renderQuestion();
+  }
+}
+
+function endGame() {
+  document.getElementById('game-area').classList.add('hidden');
+  document.getElementById('results-screen').classList.remove('hidden');
+  document.getElementById('final-score').textContent = score;
+  const pct = Math.round((learnedSet.size / ALPHABET.length) * 100);
+  document.getElementById('score-label').textContent = `${learnedSet.size}/${ALPHABET.length} letters learned · ${pct}%`;
+  const stars = score >= 200 ? '⭐⭐⭐' : score >= 100 ? '⭐⭐' : '⭐';
+  document.getElementById('stars-display').textContent = stars;
+}
+
+function buildRefGrid() {
+  const grid = document.getElementById('ref-grid');
+  grid.innerHTML = '';
+  ALPHABET.forEach(a => {
+    const tile = document.createElement('div');
+    tile.className = 'ref-tile' + (learnedSet.has(a.letter) ? ' learned' : '');
+    tile.innerHTML = `<div class="ref-char">${a.letter}</div><div class="ref-name">${a.name}</div>`;
+    tile.title = `${a.nameAr} · ${a.translit}`;
+    grid.appendChild(tile);
+  });
+}
+
+// Init
+restartGame();
+</script>
+</body>
+</html>
